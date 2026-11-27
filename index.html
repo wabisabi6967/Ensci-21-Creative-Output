@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" class="scroll-smooth">
+<html lang="en" class="scroll-smooth dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mastering First-Order DEs | ENSC 21 Creative Output</title>
+    <title>ENSC 21 Interactive DE Suite | Nico Angelo I. Bugna</title>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -20,18 +20,11 @@
                             600: '#0284c7',
                             700: '#0369a1',
                             900: '#0c4a6e',
-                        },
-                        accent: {
-                            cyan: '#06b6d4',
-                            emerald: '#10b981',
-                            amber: '#f59e0b',
-                            rose: '#f43f5e',
-                            violet: '#8b5cf6'
                         }
                     },
                     fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
-                        mono: ['JetBrains Mono', 'Fira Code', 'Monaco', 'monospace']
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'monospace']
                     }
                 }
             }
@@ -49,588 +42,951 @@
             options: {
                 ignoreHtmlClass: 'tex2jax_ignore',
                 processHtmlClass: 'tex2jax_process'
-            },
-            startup: {
-                pageReady: () => {
-                    return MathJax.startup.defaultPageReady().then(() => {
-                        document.dispatchEvent(new Event('MathJaxReady'));
-                    });
-                }
             }
         };
     </script>
     <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
-    <!-- FontAwesome for crisp engineering icons -->
+    <!-- FontAwesome & Google Fonts -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 
     <style>
-        /* Custom scrollbar and glassmorphism styling */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #0f172a;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #334155;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #475569;
-        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #090d16; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #334155; }
         
-        .glass-panel {
-            background: rgba(15, 23, 42, 0.75);
+        .glass-card {
+            background: rgba(15, 23, 42, 0.8);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.08);
         }
-        
-        .glass-panel-light {
-            background: rgba(255, 255, 255, 0.85);
+        .light .glass-card {
+            background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(12px);
-            border: 1px solid rgba(0, 0, 0, 0.06);
+            border: 1px solid rgba(0, 0, 0, 0.08);
         }
 
-        .math-box {
-            font-size: 1.1rem;
-            overflow-x: auto;
-            padding: 0.5rem 0;
-        }
-        
-        .glow-effect {
-            box-shadow: 0 0 25px -5px rgba(2, 132, 199, 0.3);
-        }
+        .glow-blue { box-shadow: 0 0 30px -5px rgba(2, 132, 199, 0.25); }
+        .glow-purple { box-shadow: 0 0 30px -5px rgba(147, 51, 234, 0.25); }
+        .glow-emerald { box-shadow: 0 0 30px -5px rgba(16, 185, 129, 0.25); }
+        .glow-amber { box-shadow: 0 0 30px -5px rgba(245, 158, 11, 0.25); }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-sky-500 selection:text-white min-h-screen flex flex-col justify-between">
+<body class="bg-slate-950 dark:bg-slate-950 light:bg-slate-50 text-slate-100 light:text-slate-900 font-sans antialiased transition-colors duration-300 min-h-screen flex flex-col justify-between relative overflow-x-hidden">
 
-    <!-- Background Grid Pattern -->
-    <div class="fixed inset-0 pointer-events-none opacity-20 z-0" style="background-image: radial-gradient(#38bdf8 1px, transparent 1px); background-size: 24px 24px;"></div>
+    <!-- Canvas Background Particles -->
+    <canvas id="bg-canvas" class="fixed inset-0 pointer-events-none z-0 opacity-40"></canvas>
 
-    <!-- Navigation Header -->
-    <header class="sticky top-0 z-50 glass-panel border-b border-slate-800">
+    <!-- Header Navigation -->
+    <header class="sticky top-0 z-50 glass-card border-b border-slate-800 light:border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex items-center justify-between h-16">
                 <div class="flex items-center space-x-3">
-                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-sky-500/20">
-                        $\partial$
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-500 to-indigo-600 flex items-center justify-center text-white font-bold text-lg shadow-lg shadow-sky-500/20">
+                        $\frac{dy}{dx}$
                     </div>
                     <div>
-                        <span class="font-extrabold text-lg tracking-tight bg-gradient-to-r from-sky-400 to-indigo-300 bg-clip-text text-transparent">Nico Angelo I. Bugna</span>
-                        <span class="text-xs text-slate-400 block font-mono">ENSC 21: Mathematical Methods in Engineering</span>
+                        <span class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-sky-400 to-indigo-400 bg-clip-text text-transparent">Nico Angelo I. Bugna</span>
+                        <span class="text-xs text-slate-400 light:text-slate-600 block font-mono">ENSC 21 • UPLB CEAT</span>
                     </div>
                 </div>
                 
-                <nav class="hidden md:flex space-x-8 text-sm font-medium">
-                    <a href="#overview" class="text-slate-300 hover:text-sky-400 transition-colors">DE Types</a>
-                    <a href="#walkthrough" class="text-slate-300 hover:text-sky-400 transition-colors">Bernoulli Solver</a>
-                    <a href="#cheatsheet" class="text-slate-300 hover:text-sky-400 transition-colors">Formula Reference</a>
-                    <a href="#about" class="text-slate-300 hover:text-sky-400 transition-colors">Project Info</a>
+                <nav class="hidden lg:flex space-x-6 text-xs font-semibold uppercase tracking-wider">
+                    <a href="#de-matrix" class="text-slate-300 hover:text-sky-400 transition-colors">DE Types</a>
+                    <a href="#applications" class="text-slate-300 hover:text-sky-400 transition-colors">Applications</a>
+                    <a href="#solver" class="text-slate-300 hover:text-sky-400 transition-colors">Guided Bernoulli</a>
+                    <a href="#simulators" class="text-slate-300 hover:text-sky-400 transition-colors">Lab Simulators</a>
+                    <a href="#quiz-section" class="text-slate-300 hover:text-sky-400 transition-colors">Quiz Suite (8 Qs)</a>
+                    <a href="#teleprompter" class="text-slate-300 hover:text-sky-400 transition-colors">Video Practice</a>
                 </nav>
 
                 <div class="flex items-center space-x-3">
-                    <a href="#walkthrough" class="bg-sky-600 hover:bg-sky-500 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-lg transition-all shadow-md shadow-sky-600/30">
-                        Interactive Demo
+                    <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-900 light:bg-slate-200 text-slate-300 light:text-slate-700 hover:text-sky-400 transition-all border border-slate-800 light:border-slate-300">
+                        <i id="theme-icon" class="fa-solid fa-moon"></i>
+                    </button>
+                    <a href="#quiz-section" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition-all shadow-md shadow-sky-600/30">
+                        Take Quiz
                     </a>
                 </div>
             </div>
         </div>
     </header>
 
-    <!-- Main Content Container -->
     <main class="relative z-10 flex-grow">
         
         <!-- HERO SECTION -->
-        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-20 text-center">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-950/80 border border-sky-500/30 text-sky-400 text-xs font-semibold mb-6 animate-pulse">
-                <i class="fa-solid fa-graduation-cap"></i> ENSC 21 Creative Output • Nico Angelo I. Bugna
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-14 text-center">
+            <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-950/80 light:bg-sky-100 border border-sky-500/30 text-sky-400 light:text-sky-700 text-xs font-semibold mb-6 shadow-sm">
+                <i class="fa-solid fa-graduation-cap"></i> ENSC 21 Creative Output • First-Order Differential Equations
             </div>
             
-            <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white max-w-4xl mx-auto leading-tight">
-                Mastering First-Order <br class="hidden sm:inline">
+            <h1 class="text-4xl sm:text-6xl font-extrabold tracking-tight text-white light:text-slate-900 max-w-4xl mx-auto leading-tight">
+                Differential Equations: <br class="hidden sm:inline">
                 <span class="bg-gradient-to-r from-sky-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">
-                    Differential Equations
+                    Theory, Real-World Applications & Practice
                 </span>
             </h1>
             
-            <p class="mt-6 text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto font-normal">
-                An interactive exploration of mathematical transformations: turning complex nonlinear ODEs into solvable linear forms.
+            <p class="mt-6 text-base sm:text-lg text-slate-400 light:text-slate-600 max-w-3xl mx-auto">
+                Prepared by <strong>Nico Angelo I. Bugna</strong> for <strong>ENSC 21: Mathematical Methods in Engineering</strong>. Explore first-order DE formulations, step-by-step transformations, engineering physics applications, interactive simulators, and self-assessment quizzes.
             </p>
 
-            <!-- Topic Tags -->
-            <div class="mt-8 flex flex-wrap justify-center gap-2 sm:gap-3">
-                <span class="px-4 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 text-xs sm:text-sm font-mono flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span> Separable
-                </span>
-                <span class="px-4 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 text-xs sm:text-sm font-mono flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-amber-400"></span> Homogeneous
-                </span>
-                <span class="px-4 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 text-xs sm:text-sm font-mono flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-sky-400"></span> Linear First-Order
-                </span>
-                <span class="px-4 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 text-xs sm:text-sm font-mono flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-purple-400"></span> Bernoulli Equation
-                </span>
+            <!-- Quick Pill Navigation -->
+            <div class="mt-8 flex flex-wrap justify-center gap-2 max-w-4xl mx-auto text-xs font-mono">
+                <a href="#de-matrix" class="px-3.5 py-2 rounded-xl bg-slate-900 light:bg-white border border-slate-800 light:border-slate-300 text-slate-300 hover:border-sky-500">Separable</a>
+                <a href="#de-matrix" class="px-3.5 py-2 rounded-xl bg-slate-900 light:bg-white border border-slate-800 light:border-slate-300 text-slate-300 hover:border-amber-500">Homogeneous</a>
+                <a href="#de-matrix" class="px-3.5 py-2 rounded-xl bg-slate-900 light:bg-white border border-slate-800 light:border-slate-300 text-slate-300 hover:border-sky-500">Linear 1st-Order</a>
+                <a href="#de-matrix" class="px-3.5 py-2 rounded-xl bg-slate-900 light:bg-white border border-slate-800 light:border-slate-300 text-slate-300 hover:border-purple-500">Bernoulli</a>
+                <a href="#de-matrix" class="px-3.5 py-2 rounded-xl bg-slate-900 light:bg-white border border-slate-800 light:border-slate-300 text-slate-300 hover:border-emerald-500">Exact DEs</a>
+                <a href="#applications" class="px-3.5 py-2 rounded-xl bg-slate-900 light:bg-white border border-slate-800 light:border-slate-300 text-slate-300 hover:border-rose-500">Newton's Cooling</a>
+                <a href="#applications" class="px-3.5 py-2 rounded-xl bg-slate-900 light:bg-white border border-slate-800 light:border-slate-300 text-slate-300 hover:border-cyan-500">Tank Mixing</a>
+                <a href="#applications" class="px-3.5 py-2 rounded-xl bg-slate-900 light:bg-white border border-slate-800 light:border-slate-300 text-slate-300 hover:border-amber-400">Catenary Cable</a>
             </div>
         </section>
 
-        <!-- SECTION 1: DE FAMILY TREE & COMPARISON -->
-        <section id="overview" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-            <div class="mb-10 text-center">
-                <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">First-Order DE Classification</h2>
-                <p class="text-slate-400 text-sm sm:text-base mt-2">Recognizing equation patterns dictates your solution strategy.</p>
+        <!-- SECTION 1: EXPANDED DE TYPES & DERIVATIONS -->
+        <section id="de-matrix" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="mb-8 text-center">
+                <span class="text-xs font-mono text-sky-400 tracking-wider uppercase font-semibold">Theoretical Foundations</span>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">1. First-Order DE Family Matrix</h2>
+                <p class="text-slate-400 light:text-slate-600 text-sm mt-1">Select an equation classification below to review its standard mathematical form, substitution rules, and solving steps.</p>
             </div>
 
-            <!-- Tab Container -->
-            <div class="glass-panel rounded-2xl p-4 sm:p-6 shadow-xl">
-                <!-- Tab Buttons -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 border-b border-slate-800 pb-4 mb-6">
-                    <button onclick="switchTab('separable')" id="tab-separable" class="de-tab active px-4 py-3 rounded-xl font-medium text-xs sm:text-sm transition-all flex flex-col items-center gap-1 border border-slate-700 bg-sky-950/60 text-sky-300">
-                        <i class="fa-solid fa-arrows-split-up-and-left text-lg"></i>
-                        <span>Separable DE</span>
+            <div class="glass-card rounded-3xl p-4 sm:p-6 shadow-xl">
+                <!-- Tabs Navigation -->
+                <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2 border-b border-slate-800 light:border-slate-200 pb-4 mb-6 text-xs font-semibold">
+                    <button onclick="switchTab('separable')" id="tab-separable" class="de-tab active px-3 py-3 rounded-2xl transition-all flex flex-col items-center gap-1.5 border border-sky-500/50 bg-sky-950/60 light:bg-sky-50 text-sky-400">
+                        <i class="fa-solid fa-arrows-split-up-and-left text-base"></i>
+                        <span>Separable</span>
                     </button>
-                    <button onclick="switchTab('homogeneous')" id="tab-homogeneous" class="de-tab px-4 py-3 rounded-xl font-medium text-xs sm:text-sm transition-all flex flex-col items-center gap-1 border border-transparent hover:bg-slate-900 text-slate-400">
-                        <i class="fa-solid fa-scale-balanced text-lg"></i>
-                        <span>Homogeneous DE</span>
+                    <button onclick="switchTab('homogeneous')" id="tab-homogeneous" class="de-tab px-3 py-3 rounded-2xl transition-all flex flex-col items-center gap-1.5 border border-transparent hover:bg-slate-900/50 text-slate-400">
+                        <i class="fa-solid fa-scale-balanced text-base"></i>
+                        <span>Homogeneous</span>
                     </button>
-                    <button onclick="switchTab('linear')" id="tab-linear" class="de-tab px-4 py-3 rounded-xl font-medium text-xs sm:text-sm transition-all flex flex-col items-center gap-1 border border-transparent hover:bg-slate-900 text-slate-400">
-                        <i class="fa-solid fa-line-chart text-lg"></i>
-                        <span>Linear DE</span>
+                    <button onclick="switchTab('linear')" id="tab-linear" class="de-tab px-3 py-3 rounded-2xl transition-all flex flex-col items-center gap-1.5 border border-transparent hover:bg-slate-900/50 text-slate-400">
+                        <i class="fa-solid fa-line-chart text-base"></i>
+                        <span>Linear</span>
                     </button>
-                    <button onclick="switchTab('bernoulli')" id="tab-bernoulli" class="de-tab px-4 py-3 rounded-xl font-medium text-xs sm:text-sm transition-all flex flex-col items-center gap-1 border border-transparent hover:bg-slate-900 text-slate-400">
-                        <i class="fa-solid fa-diagram-project text-lg"></i>
-                        <span>Bernoulli DE</span>
+                    <button onclick="switchTab('bernoulli')" id="tab-bernoulli" class="de-tab px-3 py-3 rounded-2xl transition-all flex flex-col items-center gap-1.5 border border-transparent hover:bg-slate-900/50 text-slate-400">
+                        <i class="fa-solid fa-diagram-project text-base"></i>
+                        <span>Bernoulli</span>
+                    </button>
+                    <button onclick="switchTab('exact')" id="tab-exact" class="de-tab px-3 py-3 rounded-2xl transition-all flex flex-col items-center gap-1.5 border border-transparent hover:bg-slate-900/50 text-slate-400">
+                        <i class="fa-solid fa-equals text-base"></i>
+                        <span>Exact DEs</span>
+                    </button>
+                    <button onclick="switchTab('integrating')" id="tab-integrating" class="de-tab px-3 py-3 rounded-2xl transition-all flex flex-col items-center gap-1.5 border border-transparent hover:bg-slate-900/50 text-slate-400">
+                        <i class="fa-solid fa-key text-base"></i>
+                        <span>Integrating Factors</span>
                     </button>
                 </div>
 
-                <!-- Tab Content Panels -->
-                <div id="tab-content" class="min-h-[260px] flex items-center justify-center">
-                    <!-- Dynamic Javascript Content Injected Here -->
+                <!-- Tab Dynamic Content -->
+                <div id="tab-content" class="min-h-[260px] flex items-center justify-center p-2">
+                    <!-- Populated via Javascript -->
                 </div>
             </div>
         </section>
 
-        <!-- SECTION 2: INTERACTIVE BERNOULLI WALKTHROUGH -->
-        <section id="walkthrough" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-            <div class="mb-10 text-center">
-                <span class="text-xs font-mono text-sky-400 tracking-wider uppercase font-semibold">Interactive Deep-Dive</span>
-                <h2 class="text-3xl font-bold text-white tracking-tight mt-1">Bernoulli Transformation Visualizer</h2>
-                <p class="text-slate-400 text-sm sm:text-base mt-2">Step through solving $\frac{dy}{dx} + \frac{1}{x}y = x y^2$ step-by-step.</p>
+        <!-- SECTION 2: ENGINEERING APPLICATIONS -->
+        <section id="applications" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8 text-center">
+                <span class="text-xs font-mono text-emerald-400 tracking-wider uppercase font-semibold">Real-World Physics & Engineering</span>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">2. Core DE Engineering Applications</h2>
+                <p class="text-slate-400 light:text-slate-600 text-sm mt-1">First-order DEs model heat transfers, fluid mixing, structural mechanics, and biological growth.</p>
             </div>
 
-            <!-- Visualizer Card -->
-            <div class="glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl border border-sky-500/20 glow-effect relative overflow-hidden">
-                <!-- Background Accent Glow -->
-                <div class="absolute -right-20 -top-20 w-80 h-80 bg-sky-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-                <!-- Step Progress Bar -->
-                <div class="mb-8">
-                    <div class="flex justify-between items-center mb-3 text-xs font-mono text-slate-400">
-                        <span>PROGRESS: STEP <span id="current-step-num" class="text-sky-400 font-bold">1</span> OF 5</span>
-                        <span id="step-title" class="font-sans text-white font-semibold">1. Structural Analysis</span>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                
+                <!-- Application 1: Newton's Law of Cooling -->
+                <div class="glass-card rounded-3xl p-6 border border-rose-500/30 glow-rose flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="p-2 rounded-xl bg-rose-950/80 text-rose-400 text-sm"><i class="fa-solid fa-temperature-arrow-down"></i></span>
+                            <h3 class="font-bold text-lg text-white light:text-slate-900">Newton's Law of Cooling</h3>
+                        </div>
+                        <div class="bg-slate-900/80 light:bg-slate-100 p-3 rounded-2xl border border-slate-800 text-center font-mono text-xs mb-3">
+                            $$\frac{dT}{dt} = -k(T - T_m)$$
+                        </div>
+                        <p class="text-xs text-slate-300 light:text-slate-700 leading-relaxed mb-4">
+                            The rate of temperature change of a body is proportional to the difference between its temperature $T$ and ambient temperature $T_m$. Solved by separating variables:
+                        </p>
+                        <div class="bg-slate-900/50 p-3 rounded-xl border border-slate-800 text-xs font-mono text-rose-300">
+                            $$T(t) = T_m + (T_0 - T_m)e^{-kt}$$
+                        </div>
                     </div>
-                    <div class="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden p-0.5 border border-slate-800">
-                        <div id="progress-bar" class="bg-gradient-to-r from-sky-500 to-indigo-500 h-full rounded-full transition-all duration-500 w-[20%]"></div>
+                    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between font-mono">
+                        <span>Type: Separable DE</span>
+                        <span>CEAT Thermal Lab</span>
                     </div>
                 </div>
 
-                <!-- Interactive Content Display -->
-                <div id="step-container" class="min-h-[240px] flex flex-col justify-between">
-                    <!-- Dynamic Step Math Rendered Here -->
+                <!-- Application 2: Tank Mixing Problem -->
+                <div class="glass-card rounded-3xl p-6 border border-cyan-500/30 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="p-2 rounded-xl bg-cyan-950/80 text-cyan-400 text-sm"><i class="fa-solid fa-flask-vial"></i></span>
+                            <h3 class="font-bold text-lg text-white light:text-slate-900">Tank Mixing Problems</h3>
+                        </div>
+                        <div class="bg-slate-900/80 light:bg-slate-100 p-3 rounded-2xl border border-slate-800 text-center font-mono text-xs mb-3">
+                            $$\frac{dQ}{dt} = \text{Rate}_{\text{in}} - \text{Rate}_{\text{out}}$$
+                        </div>
+                        <p class="text-xs text-slate-300 light:text-slate-700 leading-relaxed mb-4">
+                            Mass balance in a fluid tank where brine enters at concentration $C_{in}$ rate $r_{in}$ and leaves at rate $r_{out}$. If volume varies $V(t) = V_0 + (r_{in}-r_{out})t$:
+                        </p>
+                        <div class="bg-slate-900/50 p-3 rounded-xl border border-slate-800 text-xs font-mono text-cyan-300">
+                            $$\frac{dQ}{dt} + \frac{r_{out}}{V(t)}Q = r_{in} C_{in}$$
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between font-mono">
+                        <span>Type: Linear DE</span>
+                        <span>Chemical/Bio Systems</span>
+                    </div>
                 </div>
 
-                <!-- Navigation Controls -->
-                <div class="mt-8 pt-6 border-t border-slate-800 flex justify-between items-center">
-                    <button id="prev-btn" onclick="changeStep(-1)" disabled class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 text-sm font-medium transition-all disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2">
-                        <i class="fa-solid fa-arrow-left"></i> Previous Step
+                <!-- Application 3: Catenary Cable Derivation -->
+                <div class="glass-card rounded-3xl p-6 border border-amber-500/30 glow-amber flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="p-2 rounded-xl bg-amber-950/80 text-amber-400 text-sm"><i class="fa-solid fa-bridge-water"></i></span>
+                            <h3 class="font-bold text-lg text-white light:text-slate-900">Catenary Curve (Hanging Cable)</h3>
+                        </div>
+                        <div class="bg-slate-900/80 light:bg-slate-100 p-3 rounded-2xl border border-slate-800 text-center font-mono text-xs mb-3">
+                            $$T_0 \frac{d^2y}{dx^2} = w \sqrt{1 + \left(\frac{dy}{dx}\right)^2}$$
+                        </div>
+                        <p class="text-xs text-slate-300 light:text-slate-700 leading-relaxed mb-4">
+                            From tension equilibrium ($T_x = T_0$, $T_y = ws$), setting $p = dy/dx$ converts it to a separable first-order DE $\frac{dp}{dx} = \frac{w}{T_0}\sqrt{1+p^2}$. Integration yields:
+                        </p>
+                        <div class="bg-slate-900/50 p-3 rounded-xl border border-slate-800 text-xs font-mono text-amber-300">
+                            $$y(x) = a \cosh\left(\frac{x}{a}\right) + C, \quad a = \frac{T_0}{w}$$
+                        </div>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between font-mono">
+                        <span>Type: Separable via $p = y'$</span>
+                        <span>Structural Mechanics</span>
+                    </div>
+                </div>
+
+                <!-- Application 4: Orthogonal Trajectories -->
+                <div class="glass-card rounded-3xl p-6 border border-purple-500/30 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="p-2 rounded-xl bg-purple-950/80 text-purple-400 text-sm"><i class="fa-solid fa-compass-drafting"></i></span>
+                            <h3 class="font-bold text-lg text-white light:text-slate-900">Orthogonal Trajectories</h3>
+                        </div>
+                        <div class="bg-slate-900/80 light:bg-slate-100 p-3 rounded-2xl border border-slate-800 text-center font-mono text-xs mb-3">
+                            $$\left(\frac{dy}{dx}\right)_{\text{ortho}} = -\frac{1}{f'(x,y)}$$
+                        </div>
+                        <p class="text-xs text-slate-300 light:text-slate-700 leading-relaxed mb-4">
+                            Curves intersecting a family $F(x,y,c)=0$ at right angles ($90^\circ$). Used in electric equipotential lines vs. field lines, and fluid velocity potentials vs. stream lines.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between font-mono">
+                        <span>Type: Negative Reciprocal DE</span>
+                        <span>Field Theory</span>
+                    </div>
+                </div>
+
+                <!-- Application 5: Logistic Growth -->
+                <div class="glass-card rounded-3xl p-6 border border-emerald-500/30 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="p-2 rounded-xl bg-emerald-950/80 text-emerald-400 text-sm"><i class="fa-solid fa-chart-line font-bold"></i></span>
+                            <h3 class="font-bold text-lg text-white light:text-slate-900">Logistic Population Dynamics</h3>
+                        </div>
+                        <div class="bg-slate-900/80 light:bg-slate-100 p-3 rounded-2xl border border-slate-800 text-center font-mono text-xs mb-3">
+                            $$\frac{dP}{dt} = r P \left(1 - \frac{P}{K}\right)$$
+                        </div>
+                        <p class="text-xs text-slate-300 light:text-slate-700 leading-relaxed mb-4">
+                            Models population growth with environmental carrying capacity $K$. Notice this is a <strong>Bernoulli DE</strong> with $n=2$ ($\frac{dP}{dt} - rP = -\frac{r}{K}P^2$)!
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between font-mono">
+                        <span>Type: Bernoulli / Separable</span>
+                        <span>Bioengineering</span>
+                    </div>
+                </div>
+
+                <!-- Application 6: Electric RC Circuit -->
+                <div class="glass-card rounded-3xl p-6 border border-indigo-500/30 flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center gap-2 mb-3">
+                            <span class="p-2 rounded-xl bg-indigo-950/80 text-indigo-400 text-sm"><i class="fa-solid fa-bolt"></i></span>
+                            <h3 class="font-bold text-lg text-white light:text-slate-900">RC Series Circuit</h3>
+                        </div>
+                        <div class="bg-slate-900/80 light:bg-slate-100 p-3 rounded-2xl border border-slate-800 text-center font-mono text-xs mb-3">
+                            $$R\frac{dq}{dt} + \frac{1}{C}q = E(t)$$
+                        </div>
+                        <p class="text-xs text-slate-300 light:text-slate-700 leading-relaxed mb-4">
+                            Kirchhoff's voltage law for charge $q(t)$ across resistor $R$ and capacitor $C$. Solved directly using the integrating factor $\mu(t) = e^{t/(RC)}$.
+                        </p>
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-slate-800 text-[11px] text-slate-400 flex justify-between font-mono">
+                        <span>Type: Linear 1st-Order</span>
+                        <span>Electrical Engineering</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- SECTION 3: STEP-BY-STEP GUIDED BERNOULLI VISUALIZER -->
+        <section id="solver" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8 text-center">
+                <span class="text-xs font-mono text-sky-400 tracking-wider uppercase font-semibold">Interactive Walkthrough</span>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">3. Guided Bernoulli Solver</h2>
+                <p class="text-slate-400 light:text-slate-600 text-sm mt-1">Step through transforming $\frac{dy}{dx} + \frac{1}{x}y = x y^2$ into linear form.</p>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-2xl border border-sky-500/30 glow-blue relative overflow-hidden">
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-2 text-xs font-mono text-slate-400">
+                        <span>STEP <span id="current-step-num" class="text-sky-400 font-bold">1</span> OF 5</span>
+                        <span id="step-title" class="font-sans text-white light:text-slate-900 font-semibold">1. Identification</span>
+                    </div>
+                    <div class="w-full bg-slate-900 light:bg-slate-200 rounded-full h-2.5 overflow-hidden border border-slate-800 light:border-slate-300">
+                        <div id="progress-bar" class="bg-gradient-to-r from-sky-500 to-indigo-500 h-full transition-all duration-500 w-[20%]"></div>
+                    </div>
+                </div>
+
+                <div id="step-container" class="min-h-[200px]">
+                    <!-- Rendered dynamically -->
+                </div>
+
+                <div class="mt-8 pt-6 border-t border-slate-800 light:border-slate-200 flex justify-between items-center">
+                    <button id="prev-btn" onclick="changeStep(-1)" disabled class="px-4 py-2.5 rounded-xl bg-slate-900 light:bg-slate-200 hover:bg-slate-800 text-slate-400 text-xs font-semibold transition-all disabled:opacity-30 disabled:cursor-not-allowed flex items-center gap-2">
+                        <i class="fa-solid fa-arrow-left"></i> Previous
                     </button>
                     
-                    <div class="flex gap-1.5" id="step-dots">
-                        <!-- Rendered by JS -->
-                    </div>
+                    <div class="flex gap-1.5" id="step-dots"></div>
 
-                    <button id="next-btn" onclick="changeStep(1)" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-sm font-semibold transition-all shadow-lg shadow-sky-600/30 flex items-center gap-2">
+                    <button id="next-btn" onclick="changeStep(1)" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition-all shadow-md shadow-sky-600/30 flex items-center gap-2">
                         Next Step <i class="fa-solid fa-arrow-right"></i>
                     </button>
                 </div>
             </div>
         </section>
 
-        <!-- SECTION 3: QUICK CHEAT SHEET / FORMULA REFERENCE -->
-        <section id="cheatsheet" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
-            <div class="mb-10 text-center">
-                <h2 class="text-3xl font-bold text-white tracking-tight">Quick Reference Cheat Sheet</h2>
-                <p class="text-slate-400 text-sm sm:text-base mt-2">Essential forms and standard algorithms for ENSC 21 exams & assignments.</p>
+        <!-- SECTION 4: INTERACTIVE LAB SIMULATORS -->
+        <section id="simulators" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8 text-center">
+                <span class="text-xs font-mono text-purple-400 tracking-wider uppercase font-semibold">Real-Time Simulation Labs</span>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">4. Interactive Parameter Solvers</h2>
+                <p class="text-slate-400 light:text-slate-600 text-sm mt-1">Adjust coefficients and observe real-time curves for Bernoulli DEs and Newton's Cooling Law.</p>
             </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                
-                <!-- Card 1: Separable -->
-                <div class="glass-panel p-6 rounded-2xl border border-slate-800 hover:border-emerald-500/40 transition-all group">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="text-xs font-mono px-2.5 py-1 rounded bg-emerald-950/60 text-emerald-400 border border-emerald-800/50">Form #1</span>
-                            <h3 class="text-xl font-bold text-white mt-2 group-hover:text-emerald-400 transition-colors">Separable Equations</h3>
-                        </div>
-                        <i class="fa-solid fa-arrows-split-up-and-left text-2xl text-slate-700 group-hover:text-emerald-500 transition-colors"></i>
-                    </div>
-                    <div class="bg-slate-900/90 rounded-xl p-4 border border-slate-800 mb-4 font-mono text-center">
-                        $$\frac{dy}{dx} = g(x)h(y)$$
-                    </div>
-                    <ul class="text-slate-300 text-sm space-y-2">
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-circle-check text-emerald-400 mt-1 text-xs"></i>
-                            <span>Separate variables: $\frac{1}{h(y)}dy = g(x)dx$</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-circle-check text-emerald-400 mt-1 text-xs"></i>
-                            <span>Integrate both sides directly: $\int \frac{1}{h(y)}dy = \int g(x)dx + C$</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Card 2: Homogeneous -->
-                <div class="glass-panel p-6 rounded-2xl border border-slate-800 hover:border-amber-500/40 transition-all group">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="text-xs font-mono px-2.5 py-1 rounded bg-amber-950/60 text-amber-400 border border-amber-800/50">Form #2</span>
-                            <h3 class="text-xl font-bold text-white mt-2 group-hover:text-amber-400 transition-colors">Homogeneous First-Order</h3>
-                        </div>
-                        <i class="fa-solid fa-scale-balanced text-2xl text-slate-700 group-hover:text-amber-500 transition-colors"></i>
-                    </div>
-                    <div class="bg-slate-900/90 rounded-xl p-4 border border-slate-800 mb-4 font-mono text-center">
-                        $$M(x,y)dx + N(x,y)dy = 0 \quad \text{or} \quad \frac{dy}{dx} = F\left(\frac{y}{x}\right)$$
-                    </div>
-                    <ul class="text-slate-300 text-sm space-y-2">
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-circle-check text-amber-400 mt-1 text-xs"></i>
-                            <span>Substitute: $y = vx \implies \frac{dy}{dx} = v + x\frac{dv}{dx}$</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-circle-check text-amber-400 mt-1 text-xs"></i>
-                            <span>Reduces the equation to a <strong>Separable DE</strong> in terms of $v$ and $x$.</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Card 3: Linear First-Order -->
-                <div class="glass-panel p-6 rounded-2xl border border-slate-800 hover:border-sky-500/40 transition-all group">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="text-xs font-mono px-2.5 py-1 rounded bg-sky-950/60 text-sky-400 border border-sky-800/50">Form #3</span>
-                            <h3 class="text-xl font-bold text-white mt-2 group-hover:text-sky-400 transition-colors">Linear First-Order</h3>
-                        </div>
-                        <i class="fa-solid fa-line-chart text-2xl text-slate-700 group-hover:text-sky-500 transition-colors"></i>
-                    </div>
-                    <div class="bg-slate-900/90 rounded-xl p-4 border border-slate-800 mb-4 font-mono text-center">
-                        $$\frac{dy}{dx} + P(x)y = Q(x)$$
-                    </div>
-                    <ul class="text-slate-300 text-sm space-y-2">
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-circle-check text-sky-400 mt-1 text-xs"></i>
-                            <span>Integrating Factor: $\mu(x) = e^{\int P(x)dx}$</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-circle-check text-sky-400 mt-1 text-xs"></i>
-                            <span>General Solution: $y = \frac{1}{\mu(x)}\left[\int \mu(x)Q(x)dx + C\right]$</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <!-- Card 4: Bernoulli -->
-                <div class="glass-panel p-6 rounded-2xl border border-slate-800 hover:border-purple-500/40 transition-all group">
-                    <div class="flex justify-between items-start mb-4">
-                        <div>
-                            <span class="text-xs font-mono px-2.5 py-1 rounded bg-purple-950/60 text-purple-400 border border-purple-800/50">Form #4</span>
-                            <h3 class="text-xl font-bold text-white mt-2 group-hover:text-purple-400 transition-colors">Bernoulli Equation</h3>
-                        </div>
-                        <i class="fa-solid fa-diagram-project text-2xl text-slate-700 group-hover:text-purple-500 transition-colors"></i>
-                    </div>
-                    <div class="bg-slate-900/90 rounded-xl p-4 border border-slate-800 mb-4 font-mono text-center">
-                        $$\frac{dy}{dx} + P(x)y = Q(x)y^n \quad (n \neq 0, 1)$$
-                    </div>
-                    <ul class="text-slate-300 text-sm space-y-2">
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-circle-check text-purple-400 mt-1 text-xs"></i>
-                            <span>Substitution: $v = y^{1-n} \implies \frac{dv}{dx} = (1-n)y^{-n}\frac{dy}{dx}$</span>
-                        </li>
-                        <li class="flex items-start gap-2">
-                            <i class="fa-solid fa-circle-check text-purple-400 mt-1 text-xs"></i>
-                            <span>Linearized Form: $\frac{dv}{dx} + (1-n)P(x)v = (1-n)Q(x)$</span>
-                        </li>
-                    </ul>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- SECTION 4: PROJECT INFO & AI DISCLOSURE -->
-        <section id="about" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 mb-12">
-            <div class="glass-panel rounded-2xl p-6 sm:p-8 border border-slate-800 bg-slate-900/40">
-                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Controls Panel -->
+                <div class="lg:col-span-5 glass-card rounded-3xl p-6 border border-purple-500/30 glow-purple flex flex-col justify-between">
                     <div>
-                        <span class="text-xs font-mono text-sky-400 uppercase font-semibold">Student Submission</span>
-                        <h3 class="text-xl font-bold text-white mt-1">Nico Angelo I. Bugna</h3>
-                        <p class="text-slate-300 text-sm mt-0.5 font-medium">ENSC 21: Mathematical Methods in Engineering</p>
-                        <p class="text-slate-400 text-xs mt-1">Department of Engineering Science • UPLB CEAT</p>
-                        <div class="flex flex-wrap gap-4 mt-4 text-xs font-mono text-slate-400">
-                            <span><strong class="text-slate-200">Deadline:</strong> Nov 27, 2026</span>
-                            <span><strong class="text-slate-200">Topic:</strong> First-Order DE Transformations</span>
+                        <h3 class="text-lg font-bold text-white light:text-slate-900 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-purple-400"></i> Bernoulli DE Parameters
+                        </h3>
+
+                        <!-- Slider P -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-xs font-mono mb-1">
+                                <span class="text-slate-300">P(x) Multiplier P:</span>
+                                <span id="val-p" class="text-sky-400 font-bold">1</span>
+                            </div>
+                            <input type="range" id="input-p" min="1" max="5" value="1" step="1" oninput="updateCalculator()" class="w-full accent-sky-500">
+                        </div>
+
+                        <!-- Slider Q -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-xs font-mono mb-1">
+                                <span class="text-slate-300">Q(x) Multiplier Q:</span>
+                                <span id="val-q" class="text-purple-400 font-bold">1</span>
+                            </div>
+                            <input type="range" id="input-q" min="1" max="4" value="1" step="1" oninput="updateCalculator()" class="w-full accent-purple-500">
+                        </div>
+
+                        <!-- Slider n -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-xs font-mono mb-1">
+                                <span class="text-slate-300">Exponent n:</span>
+                                <span id="val-n" class="text-emerald-400 font-bold">2</span>
+                            </div>
+                            <input type="range" id="input-n" min="2" max="3" value="2" step="1" oninput="updateCalculator()" class="w-full accent-emerald-500">
+                        </div>
+
+                        <!-- Slider C -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-xs font-mono mb-1">
+                                <span class="text-slate-300">Constant C:</span>
+                                <span id="val-c" class="text-amber-400 font-bold">2</span>
+                            </div>
+                            <input type="range" id="input-c" min="1" max="5" value="2" step="0.5" oninput="updateCalculator()" class="w-full accent-amber-500">
                         </div>
                     </div>
-                    
-                    <div class="p-4 rounded-xl bg-slate-950/80 border border-slate-800 text-xs text-slate-400 max-w-md">
-                        <div class="flex items-center gap-2 font-semibold text-slate-300 mb-1">
-                            <i class="fa-solid fa-robot text-sky-400"></i> AI Assistance Transparency
+
+                    <!-- Computed Equations Box -->
+                    <div class="bg-slate-900/90 light:bg-slate-100 rounded-2xl p-4 border border-slate-800 text-xs space-y-2 font-mono">
+                        <div>
+                            <span class="text-slate-400">Bernoulli DE:</span>
+                            <div id="calc-de-display" class="text-sky-300 font-semibold">$$\frac{dy}{dx} + y = x y^2$$</div>
                         </div>
-                        This web implementation was generated and structured using AI assistance (Gemini) to format LaTeX equations, design responsive layout components, and build the interactive Bernoulli transformation state machine.
+                        <div class="pt-2 border-t border-slate-800">
+                            <span class="text-slate-400">Transformed Linear Form:</span>
+                            <div id="calc-linear-display" class="text-purple-300 font-semibold">$$\frac{dv}{dx} - v = -x$$</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Curve Canvas -->
+                <div class="lg:col-span-7 glass-card rounded-3xl p-6 border border-slate-800 flex flex-col justify-between">
+                    <div class="flex justify-between items-center mb-3">
+                        <h4 class="text-sm font-bold text-slate-200 light:text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-sky-400"></i> Numerical Solution Curve $y(x)$
+                        </h4>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-800">Domain: x ∈ [0.1, 4.0]</span>
+                    </div>
+
+                    <div class="w-full h-64 bg-slate-950 rounded-2xl border border-slate-800 relative overflow-hidden flex items-center justify-center p-2">
+                        <canvas id="solution-canvas" class="w-full h-full"></canvas>
+                    </div>
+
+                    <div class="mt-3 text-[11px] text-slate-400 light:text-slate-600 flex justify-between items-center font-mono">
+                        <span><i class="fa-solid fa-circle text-sky-400 text-[8px]"></i> Calculated trajectory</span>
+                        <span>ENSC 21 Computational Module</span>
                     </div>
                 </div>
             </div>
         </section>
+
+        <!-- SECTION 5: COMPREHENSIVE INTERACTIVE QUIZ SUITE (8 QUESTIONS) -->
+        <section id="quiz-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="mb-8 text-center">
+                <span class="text-xs font-mono text-emerald-400 tracking-wider uppercase font-semibold">Self-Assessment Engine</span>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">5. Comprehensive Interactive Quiz Suite</h2>
+                <p class="text-slate-400 light:text-slate-600 text-sm mt-1">8 practice questions covering DE types, solving strategies, and engineering applications.</p>
+            </div>
+
+            <!-- Quiz Header / Score Tracker -->
+            <div class="glass-card rounded-3xl p-6 mb-8 border border-emerald-500/30 glow-emerald flex flex-wrap justify-between items-center gap-4">
+                <div>
+                    <h3 class="text-lg font-bold text-white light:text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-check text-emerald-400"></i> Master Self-Quiz
+                    </h3>
+                    <p class="text-xs text-slate-400">Instant validation with detailed solution explanations.</p>
+                </div>
+                <div class="flex items-center gap-6 font-mono">
+                    <div class="text-center">
+                        <span class="text-xs text-slate-400 block">SCORE</span>
+                        <span id="quiz-score" class="text-2xl font-extrabold text-emerald-400">0 / 8</span>
+                    </div>
+                    <button onclick="resetQuiz()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-300">
+                        Reset Quiz
+                    </button>
+                </div>
+            </div>
+
+            <!-- Quiz Questions Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="quiz-container">
+                <!-- Populated dynamically -->
+            </div>
+        </section>
+
+        <!-- SECTION 6: TELEPROMPTER & VIDEO PRACTICE -->
+        <section id="teleprompter" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 mb-12">
+            <div class="mb-8 text-center">
+                <span class="text-xs font-mono text-amber-400 tracking-wider uppercase font-semibold">Presentation Assistant</span>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">6. 3- to 5-Minute Video Teleprompter</h2>
+                <p class="text-slate-400 light:text-slate-600 text-sm mt-1">Practice your video script for Google Classroom submission.</p>
+            </div>
+
+            <div class="glass-card rounded-3xl p-6 sm:p-8 border border-amber-500/30 shadow-xl">
+                <!-- Teleprompter Controls -->
+                <div class="flex flex-wrap justify-between items-center gap-4 mb-6 pb-4 border-b border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <button id="timer-btn" onclick="toggleTimer()" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs uppercase tracking-wider transition-all flex items-center gap-2 shadow-md shadow-amber-500/20">
+                            <i class="fa-solid fa-play" id="timer-icon"></i> Start Practice
+                        </button>
+                        <button onclick="resetTimer()" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 text-xs font-semibold border border-slate-800">
+                            Reset
+                        </button>
+                    </div>
+
+                    <div class="flex items-center gap-4 font-mono">
+                        <span class="text-xs text-slate-400">ELAPSED TIME:</span>
+                        <span id="timer-display" class="text-2xl font-extrabold text-amber-400">00:00</span>
+                        <span class="text-xs text-slate-500">/ 04:00 TARGET</span>
+                    </div>
+                </div>
+
+                <!-- Teleprompter Script Lines -->
+                <div id="script-box" class="space-y-4 max-h-80 overflow-y-auto pr-2 font-sans">
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-sm text-slate-300 leading-relaxed script-line" data-time="0">
+                        <strong class="text-amber-400 font-mono block text-xs mb-1">[0:00 - 0:40] Introduction & Hook</strong>
+                        "Hello! I am Nico Angelo I. Bugna, presenting for ENSC 21. Today we explore first-order differential equations—focusing on how nonlinear Bernoulli equations reduce to linear forms."
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-sm text-slate-300 leading-relaxed script-line" data-time="40">
+                        <strong class="text-amber-400 font-mono block text-xs mb-1">[0:40 - 1:30] Structural Recognition</strong>
+                        "We compare main first-order types: Separable, Homogeneous, Linear, Bernoulli, and Exact DEs. Bernoulli equations have the structure dy/dx + P(x)y = Q(x)y^n."
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-sm text-slate-300 leading-relaxed script-line" data-time="90">
+                        <strong class="text-amber-400 font-mono block text-xs mb-1">[1:30 - 3:15] Bernoulli Transformation & Applications</strong>
+                        "By dividing by y^n and using substitution v = y^(1-n), we eliminate nonlinearity. This substitution concept also extends to engineering physics like Newton's cooling law, tank mixing, and catenary cable equations."
+                    </div>
+                    <div class="p-4 rounded-xl bg-slate-900/60 border border-slate-800 text-sm text-slate-300 leading-relaxed script-line" data-time="195">
+                        <strong class="text-amber-400 font-mono block text-xs mb-1">[3:15 - 4:00] Conclusion & Engineering Impact</strong>
+                        "Applying integrating factors yields v(x), and back-substituting gives y(x). Transforming complex equations into simpler forms is essential for engineering modeling!"
+                    </div>
+                </div>
+            </div>
+        </section>
+
     </main>
 
     <!-- Footer -->
-    <footer class="border-t border-slate-800 py-8 text-center text-xs text-slate-500 relative z-10 glass-panel">
+    <footer class="border-t border-slate-800 light:border-slate-200 py-8 text-center text-xs text-slate-500 glass-card relative z-10">
         <div class="max-w-7xl mx-auto px-4">
-            <p>© 2026 Nico Angelo I. Bugna • ENSC 21 Creative Output • UPLB</p>
-            <p class="mt-1 font-mono text-slate-600">Ready for GitHub Pages Deployment (`index.html`)</p>
+            <p class="font-semibold text-slate-400 light:text-slate-600">ENSC 21 Creative Output • Nico Angelo I. Bugna</p>
+            <p class="mt-1">Department of Engineering Science, College of Engineering and Agro-Industrial Technology</p>
+            <p class="mt-0.5 text-slate-600">University of the Philippines Los Baños • First Semester 2026-2027</p>
         </div>
     </footer>
 
-    <!-- INTERACTIVE LOGIC SCRIPT -->
+    <!-- INTERACTIVE JAVASCRIPT LOGIC -->
     <script>
-        // DATA OBJECT FOR TAB CONTENT
+        // 1. MATH PARTICLE CANVAS ANIMATION
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.vx = (Math.random() - 0.5) * 0.5;
+                this.vy = (Math.random() - 0.5) * 0.5;
+                this.radius = Math.random() * 2 + 1;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                if (this.x < 0 || this.x > canvas.width) this.vx *= -1;
+                if (this.y < 0 || this.y > canvas.height) this.vy *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+                ctx.fill();
+            }
+        }
+
+        for (let i = 0; i < 40; i++) particles.push(new Particle());
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 100) {
+                        ctx.beginPath();
+                        ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(56, 189, 248, ${0.12 * (1 - dist / 100)})`;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // 2. THEME TOGGLE LOGIC
+        function toggleTheme() {
+            const html = document.documentElement;
+            const icon = document.getElementById('theme-icon');
+            if (html.classList.contains('dark')) {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                icon.className = 'fa-solid fa-sun';
+            } else {
+                html.classList.remove('light');
+                html.classList.add('dark');
+                icon.className = 'fa-solid fa-moon';
+            }
+        }
+
+        // 3. EXPANDED DE TAB MATRIX DATA & FUNCTION
         const tabsData = {
             separable: {
                 title: "Separable Differential Equations",
-                standardForm: "\\frac{dy}{dx} = g(x)h(y) \\quad \\implies \\quad \\frac{1}{h(y)}dy = g(x)dx",
-                strategy: "Direct Variable Isolation",
-                description: "Used when the independent variable ($x$) and dependent variable ($y$) can be completely separated onto opposite sides of the equality sign.",
-                steps: [
-                    "Rearrange all terms with $y$ and $dy$ on the left side.",
-                    "Rearrange all terms with $x$ and $dx$ on the right side.",
-                    "Integrate both sides independently: $\\int \\frac{dy}{h(y)} = \\int g(x)dx + C$."
-                ],
-                color: "emerald"
+                form: "\\frac{dy}{dx} = g(x)h(y) \\implies \\frac{1}{h(y)}dy = g(x)dx",
+                strategy: "Isolate all $y$ terms with $dy$ on one side and $x$ terms with $dx$ on the other, then integrate directly.",
+                app: "Newton's Law of Cooling, Radioactive Decay, Population Growth."
             },
             homogeneous: {
                 title: "Homogeneous First-Order DEs",
-                standardForm: "M(x,y)dx + N(x,y)dy = 0 \\quad \\text{where } M(\\lambda x, \\lambda y) = \\lambda^k M(x,y)",
-                strategy: "Substitution: $y = vx$ or $x = vy$",
-                description: "Applicable when every term in $M(x,y)$ and $N(x,y)$ has the exact same total algebraic degree, making the ratio $y/x$ expressible.",
-                steps: [
-                    "Substitute $y = vx \\implies \\frac{dy}{dx} = v + x\\frac{dv}{dx}$.",
-                    "Replace all instances of $y$ and $dy/dx$ in the original DE.",
-                    "Simplify to form a new **Separable DE** in variables $v$ and $x$, then back-substitute $v = y/x$."
-                ],
-                color: "amber"
+                form: "M(x,y)dx + N(x,y)dy = 0 \\quad \\text{where } M, N \\text{ same degree}",
+                strategy: "Use substitution $y = vx \\implies dy = v dx + x dv$ to transform into a separable equation.",
+                app: "Fluid flow streamline analysis, scale-invariant thermal transport."
             },
             linear: {
-                title: "Linear First-Order Differential Equations",
-                standardForm: "\\frac{dy}{dx} + P(x)y = Q(x)",
-                strategy: "Integrating Factor Method",
-                description: "Equations where $y$ and its derivative $dy/dx$ appear only to the first power and are not multiplied together.",
-                steps: [
-                    "Ensure the coefficient of $\\frac{dy}{dx}$ is 1.",
-                    "Calculate Integrating Factor: $\\mu(x) = e^{\\int P(x)dx}$.",
-                    "Multiply entire DE by $\\mu(x)$ to rewrite LHS as $\\frac{d}{dx}[\\mu(x)y] = \\mu(x)Q(x)$, then integrate."
-                ],
-                color: "sky"
+                title: "Linear First-Order DEs",
+                form: "\\frac{dy}{dx} + P(x)y = Q(x)",
+                strategy: "Multiply by Integrating Factor $\\mu(x) = e^{\\int P(x)dx}$, giving $\\frac{d}{dx}[y \\mu(x)] = Q(x)\\mu(x)$.",
+                app: "Tank mixing problems, RC/RL electric circuit response."
             },
             bernoulli: {
                 title: "Bernoulli Differential Equations",
-                standardForm: "\\frac{dy}{dx} + P(x)y = Q(x)y^n \\quad (n \\neq 0, 1)",
-                strategy: "Substitution: $v = y^{1-n}$",
-                description: "Nonlinear first-order equations featuring a $y^n$ term. A clever substitution reduces them directly into standard Linear First-Order DEs.",
-                steps: [
-                    "Divide entire equation by $y^n \\implies y^{-n}\\frac{dy}{dx} + P(x)y^{1-n} = Q(x)$.",
-                    "Set $v = y^{1-n} \\implies \\frac{dv}{dx} = (1-n)y^{-n}\\frac{dy}{dx}$.",
-                    "Solve the resulting Linear DE for $v(x)$, then invert $v$ to solve for $y$."
-                ],
-                color: "purple"
+                form: "\\frac{dy}{dx} + P(x)y = Q(x)y^n \\quad (n \\neq 0, 1)",
+                strategy: "Divide by $y^n$, set $v = y^{1-n} \\implies \\frac{dv}{dx} = (1-n)y^{-n}\\frac{dy}{dx}$, creating a linear DE.",
+                app: "Logistic growth with carrying capacity, nonlinear drag dynamics."
+            },
+            exact: {
+                title: "Exact Differential Equations",
+                form: "M(x,y)dx + N(x,y)dy = 0 \\quad \\text{where } \\frac{\\partial M}{\\partial y} = \\frac{\\partial N}{\\partial x}",
+                strategy: "Find potential function $f(x,y)$ such that $\\frac{\\partial f}{\\partial x} = M$ and $\\frac{\\partial f}{\\partial y} = N$. Solution: $f(x,y) = C$.",
+                app: "Thermodynamic potential state functions, conservative vector fields."
+            },
+            integrating: {
+                title: "Integrating Factors (Non-Exact DEs)",
+                form: "\\text{If } \\frac{\\partial M}{\\partial y} \\neq \\frac{\\partial N}{\\partial x}, \\text{ find } \\mu(x) \\text{ or } \\mu(y)",
+                strategy: "If $\\frac{M_y - N_x}{N} = f(x)$, then $\\mu(x) = e^{\\int f(x)dx}$. If $\\frac{N_x - M_y}{M} = g(y)$, then $\\mu(y) = e^{\\int g(y)dy}$.",
+                app: "Converting non-exact physical energy equations into exact potentials."
             }
         };
 
-        // DATA OBJECT FOR BERNOULLI WORKTHROUGH STEPS
-        const walkthroughSteps = [
-            {
-                number: 1,
-                title: "Identify Form & Parameters",
-                badge: "Analysis",
-                math: "\\text{Given Problem: } \\quad \\frac{dy}{dx} + \\frac{1}{x}y = x y^2 \\quad (x > 0)",
-                explanation: "Compare with standard Bernoulli form: $\\frac{dy}{dx} + P(x)y = Q(x)y^n$. Here, we identify $P(x) = \\frac{1}{x}$, $Q(x) = x$, and power exponent $n = 2$. Because $n = 2$, this equation is nonlinear.",
-                note: "Notice that if $n=0$ or $n=1$, the equation would already be linear or separable!"
-            },
-            {
-                number: 2,
-                title: "Divide by Nonlinear Factor ($y^2$)",
-                badge: "Algebra",
-                math: "\\frac{1}{y^2}\\frac{dy}{dx} + \\frac{1}{x}\\left(\\frac{y}{y^2}\\right) = x \\implies y^{-2}\\frac{dy}{dx} + \\frac{1}{x}y^{-1} = x",
-                explanation: "Dividing every single term by $y^2$ clears the $y$-dependency from the right-hand side, leaving a clean $Q(x) = x$ on the right.",
-                note: "We assume $y \\neq 0$ for nontrivial solutions."
-            },
-            {
-                number: 3,
-                title: "Apply Substitution $v = y^{1-n}$",
-                badge: "Transformation",
-                math: "v = y^{1-2} = y^{-1} \\implies \\frac{dv}{dx} = -y^{-2}\\frac{dy}{dx} \\quad \\therefore y^{-2}\\frac{dy}{dx} = -\\frac{dv}{dx}",
-                explanation: "Substitute $v = y^{-1}$. Differentiating $v$ with respect to $x$ via chain rule gives $\\frac{dv}{dx} = -y^{-2}\\frac{dy}{dx}$. Substituting this back gives $-\\frac{dv}{dx} + \\frac{1}{x}v = x$.",
-                note: "Multiply by $-1$ to get standard linear form: $\\frac{dv}{dx} - \\frac{1}{x}v = -x$."
-            },
-            {
-                number: 4,
-                title: "Solve Linear DE with Integrating Factor",
-                badge: "Integration",
-                math: "\\mu(x) = e^{\\int -\\frac{1}{x}dx} = e^{-\\ln x} = \\frac{1}{x} \\implies \\frac{d}{dx}\\left(\\frac{v}{x}\\right) = -1",
-                explanation: "Multiply linear equation by $\\mu(x) = \\frac{1}{x}$. The LHS becomes $\\frac{d}{dx}\\left(\\frac{v}{x}\\right) = -1$. Integrating both sides gives $\\frac{v}{x} = -x + C \\implies v = Cx - x^2$.",
-                note: "Don't forget the constant of integration $C$ before multiplying by $x$!"
-            },
-            {
-                number: 5,
-                title: "Back-Substitute to Find $y(x)$",
-                badge: "Final Solution",
-                math: "\\text{Since } v = y^{-1} = \\frac{1}{y}: \\quad \\frac{1}{y} = Cx - x^2 \\implies y(x) = \\frac{1}{Cx - x^2}",
-                explanation: "Invert $v$ to recover our original dependent variable $y$. This provides the explicit general solution to the nonlinear Bernoulli DE.",
-                note: "We can verify by taking $dy/dx$ of $y(x)$ and plugging back into original DE!"
-            }
-        ];
-
-        let currentStepIndex = 0;
-
-        // TAB SWITCHING LOGIC
         function switchTab(tabKey) {
-            // Update Tab UI
             document.querySelectorAll('.de-tab').forEach(btn => {
-                btn.classList.remove('active', 'border-slate-700', 'bg-sky-950/60', 'text-sky-300');
+                btn.classList.remove('active', 'border-sky-500/50', 'bg-sky-950/60', 'text-sky-400');
                 btn.classList.add('border-transparent', 'text-slate-400');
             });
             const activeBtn = document.getElementById(`tab-${tabKey}`);
-            activeBtn.classList.add('active', 'border-slate-700', 'bg-sky-950/60', 'text-sky-300');
-            activeBtn.classList.remove('border-transparent', 'text-slate-400');
+            activeBtn.classList.add('active', 'border-sky-500/50', 'bg-sky-950/60', 'text-sky-400');
 
-            // Render Content
             const data = tabsData[tabKey];
-            const contentContainer = document.getElementById('tab-content');
-            
-            contentContainer.innerHTML = `
-                <div class="w-full space-y-6 animate-fadeIn">
-                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 pb-4 border-b border-slate-800">
-                        <div>
-                            <h3 class="text-xl font-bold text-white">${data.title}</h3>
-                            <p class="text-sm text-slate-400">${data.description}</p>
+            const container = document.getElementById('tab-content');
+            container.innerHTML = `
+                <div class="w-full space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-lg font-bold text-white light:text-slate-900">${data.title}</h3>
+                        <span class="text-xs font-mono text-sky-400 bg-slate-900 px-3 py-1 rounded-full border border-slate-800">Standard Form</span>
+                    </div>
+                    <div class="bg-slate-900/90 light:bg-slate-100 p-4 rounded-2xl border border-slate-800 text-center font-mono text-sm sm:text-base text-sky-300">
+                        $$${data.form}$$
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                        <div class="p-3.5 rounded-xl bg-slate-900/50 border border-slate-800">
+                            <strong class="text-sky-400 font-mono block mb-1">Solving Strategy:</strong>
+                            ${data.strategy}
                         </div>
-                        <span class="px-3 py-1 rounded-full text-xs font-mono font-semibold bg-slate-900 border border-slate-800 text-sky-400">
-                            Strategy: ${data.strategy}
-                        </span>
-                    </div>
-
-                    <div class="bg-slate-900/80 p-4 rounded-xl border border-slate-800 text-center font-mono text-lg text-slate-200 overflow-x-auto">
-                        $$${data.standardForm}$$
-                    </div>
-
-                    <div>
-                        <h4 class="text-xs font-mono text-slate-400 uppercase font-semibold mb-3">Key Algorithm Steps</h4>
-                        <ol class="space-y-2 text-sm text-slate-300">
-                            ${data.steps.map((step, idx) => `
-                                <li class="flex items-start gap-3">
-                                    <span class="w-5 h-5 rounded-full bg-slate-800 text-sky-400 font-mono text-xs flex items-center justify-center shrink-0 mt-0.5">${idx+1}</span>
-                                    <span>${step}</span>
-                                </li>
-                            `).join('')}
-                        </ol>
+                        <div class="p-3.5 rounded-xl bg-slate-900/50 border border-slate-800">
+                            <strong class="text-emerald-400 font-mono block mb-1">Engineering Applications:</strong>
+                            ${data.app}
+                        </div>
                     </div>
                 </div>
             `;
-
-            // Trigger MathJax Typesetting
-            if (window.MathJax && MathJax.typesetPromise) {
-                MathJax.typesetPromise([contentContainer]);
-            }
+            if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([container]);
         }
 
-        // STEP-BY-STEP WORKTHROUGH RENDERER
-        function renderStep(index) {
-            const step = walkthroughSteps[index];
-            const container = document.getElementById('step-container');
-            
-            document.getElementById('current-step-num').innerText = step.number;
-            document.getElementById('step-title').innerText = `${step.number}. ${step.title}`;
-            document.getElementById('progress-bar').style.width = `${((index + 1) / walkthroughSteps.length) * 100}%`;
+        // 4. STEP-BY-STEP VISUALIZER LOGIC
+        const steps = [
+            { num: 1, title: "Identification", math: "\\frac{dy}{dx} + \\frac{1}{x}y = x y^2", desc: "Identify $P(x)=\\frac{1}{x}$, $Q(x)=x$, and $n=2$. This is a nonlinear Bernoulli DE." },
+            { num: 2, title: "Divide by $y^n$", math: "y^{-2}\\frac{dy}{dx} + \\frac{1}{x}y^{-1} = x", desc: "Divide all terms by $y^2$ to isolate $y$ on the right hand side." },
+            { num: 3, title: "Substitution", math: "v = y^{-1} \\implies \\frac{dv}{dx} = -y^{-2}\\frac{dy}{dx}", desc: "Set $v = y^{1-2} = y^{-1}$. Substituting transforms the equation into $-\\frac{dv}{dx} + \\frac{1}{x}v = x$." },
+            { num: 4, title: "Linear Form & IF", math: "\\frac{dv}{dx} - \\frac{1}{x}v = -x \\implies \\mu(x) = e^{\\int -\\frac{1}{x}dx} = \\frac{1}{x}", desc: "Multiply by $-1$ to put in linear form, then find the integrating factor $\\mu(x) = 1/x$." },
+            { num: 5, title: "Final Solution", math: "\\frac{d}{dx}\\left(\\frac{v}{x}\\right) = -1 \\implies v = Cx - x^2 \\implies y(x) = \\frac{1}{Cx - x^2}", desc: "Integrate to solve for $v(x)$, then back-substitute $v = y^{-1}$ to obtain $y(x)$!" }
+        ];
 
+        let stepIdx = 0;
+        function renderStep(idx) {
+            const step = steps[idx];
+            document.getElementById('current-step-num').innerText = step.num;
+            document.getElementById('step-title').innerText = `${step.num}. ${step.title}`;
+            document.getElementById('progress-bar').style.width = `${((idx + 1) / steps.length) * 100}%`;
+
+            const container = document.getElementById('step-container');
             container.innerHTML = `
                 <div class="space-y-4">
-                    <div class="flex justify-between items-center">
-                        <span class="px-2.5 py-1 rounded bg-sky-950 text-sky-400 text-xs font-mono border border-sky-800/50">
-                            ${step.badge}
-                        </span>
-                    </div>
-
-                    <div class="bg-slate-900/90 rounded-2xl p-6 border border-slate-800 text-center text-lg sm:text-xl text-white font-mono overflow-x-auto">
+                    <div class="bg-slate-900/90 light:bg-slate-100 rounded-2xl p-6 border border-slate-800 text-center text-lg sm:text-xl font-mono text-sky-300">
                         $$${step.math}$$
                     </div>
-
-                    <div class="space-y-2">
-                        <p class="text-slate-200 text-base leading-relaxed">${step.explanation}</p>
-                        <div class="p-3 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400 flex items-start gap-2">
-                            <i class="fa-solid fa-lightbulb text-amber-400 mt-0.5"></i>
-                            <span>${step.note}</span>
-                        </div>
-                    </div>
+                    <p class="text-sm text-slate-300 light:text-slate-700">${step.desc}</p>
                 </div>
             `;
 
-            // Render Dots
-            const dotsContainer = document.getElementById('step-dots');
-            dotsContainer.innerHTML = walkthroughSteps.map((_, i) => `
-                <button onclick="goToStep(${i})" class="w-2.5 h-2.5 rounded-full transition-all ${i === index ? 'bg-sky-400 w-6' : 'bg-slate-800 hover:bg-slate-700'}"></button>
+            document.getElementById('prev-btn').disabled = idx === 0;
+            document.getElementById('next-btn').innerText = idx === steps.length - 1 ? "Finished!" : "Next Step";
+
+            const dots = document.getElementById('step-dots');
+            dots.innerHTML = steps.map((_, i) => `
+                <button onclick="goToStep(${i})" class="w-2.5 h-2.5 rounded-full transition-all ${i === idx ? 'bg-sky-400 w-5' : 'bg-slate-800'}" ></button>
             `).join('');
 
-            // Button States
-            document.getElementById('prev-btn').disabled = index === 0;
-            const nextBtn = document.getElementById('next-btn');
-            if (index === walkthroughSteps.length - 1) {
-                nextBtn.innerHTML = `Complete Walkthrough <i class="fa-solid fa-check"></i>`;
-                nextBtn.classList.remove('bg-sky-600', 'hover:bg-sky-500');
-                nextBtn.classList.add('bg-emerald-600', 'hover:bg-emerald-500');
-            } else {
-                nextBtn.innerHTML = `Next Step <i class="fa-solid fa-arrow-right"></i>`;
-                nextBtn.classList.add('bg-sky-600', 'hover:bg-sky-500');
-                nextBtn.classList.remove('bg-emerald-600', 'hover:bg-emerald-500');
-            }
+            if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([container]);
+        }
 
-            // Typeset Math
+        function changeStep(d) {
+            stepIdx = Math.max(0, Math.min(steps.length - 1, stepIdx + d));
+            renderStep(stepIdx);
+        }
+        function goToStep(i) { stepIdx = i; renderStep(stepIdx); }
+
+        // 5. LIVE CALCULATOR & CANVAS GRAPH
+        function updateCalculator() {
+            const P = parseInt(document.getElementById('input-p').value);
+            const Q = parseInt(document.getElementById('input-q').value);
+            const n = parseInt(document.getElementById('input-n').value);
+            const C = parseFloat(document.getElementById('input-c').value);
+
+            document.getElementById('val-p').innerText = P;
+            document.getElementById('val-q').innerText = Q;
+            document.getElementById('val-n').innerText = n;
+            document.getElementById('val-c').innerText = C;
+
+            const deDisp = document.getElementById('calc-de-display');
+            const linDisp = document.getElementById('calc-linear-display');
+
+            const pStr = P === 1 ? '' : P;
+            const qStr = Q === 1 ? '' : Q;
+
+            deDisp.innerText = `$$\\frac{dy}{dx} + ${pStr}y = ${qStr}x y^{${n}}$$`;
+            linDisp.innerText = `$$\\frac{dv}{dx} - ${P*(n-1)}v = -${Q*(n-1)}x$$`;
+
             if (window.MathJax && MathJax.typesetPromise) {
-                MathJax.typesetPromise([container]);
+                MathJax.typesetPromise([deDisp, linDisp]);
+            }
+
+            drawSolutionCanvas(P, Q, n, C);
+        }
+
+        function drawSolutionCanvas(P, Q, n, C) {
+            const c = document.getElementById('solution-canvas');
+            const cx = c.getContext('2d');
+            c.width = c.clientWidth;
+            c.height = c.clientHeight;
+
+            cx.clearRect(0, 0, c.width, c.height);
+
+            // Draw Grid
+            cx.strokeStyle = '#1e293b';
+            cx.lineWidth = 1;
+            for (let x = 0; x < c.width; x += 40) {
+                cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, c.height); cx.stroke();
+            }
+            for (let y = 0; y < c.height; y += 30) {
+                cx.beginPath(); cx.moveTo(0, y); cx.lineTo(c.width, y); cx.stroke();
+            }
+
+            // Graph Curve
+            cx.beginPath();
+            cx.strokeStyle = '#38bdf8';
+            cx.lineWidth = 3;
+
+            let first = true;
+            for (let px = 0; px < c.width; px++) {
+                const x = 0.1 + (px / c.width) * 3.9;
+                const val = 1 / Math.max(0.05, (C * x - Math.pow(x, n)));
+                const py = c.height - Math.min(c.height - 10, Math.max(10, val * 25));
+
+                if (first) { cx.moveTo(px, py); first = false; }
+                else { cx.lineTo(px, py); }
+            }
+            cx.stroke();
+        }
+
+        // 6. COMPREHENSIVE QUIZ SUITE (8 QUESTIONS)
+        const quizQuestions = [
+            {
+                q: "1. Which substitution linearizes the Bernoulli equation $\\frac{dy}{dx} + P(x)y = Q(x)y^4$?",
+                opts: ["$v = y^{-3}$", "$v = y^{-4}$", "$v = y^3$", "$y = vx$"],
+                ans: 0,
+                exp: "Using $v = y^{1-n}$ with $n = 4$ gives $v = y^{1-4} = y^{-3}$."
+            },
+            {
+                q: "2. The Integrating Factor $\\mu(x)$ for $\\frac{dy}{dx} + \\frac{3}{x}y = x^2$ is:",
+                opts: ["$\\mu(x) = x^3$", "$\\mu(x) = 3\\ln x$", "$\\mu(x) = e^x$", "$\\mu(x) = x$"],
+                ans: 0,
+                exp: "$\\mu(x) = e^{\\int (3/x)dx} = e^{3\\ln x} = x^3$."
+            },
+            {
+                q: "3. What substitution transforms a Homogeneous DE $M(x,y)dx + N(x,y)dy = 0$ into a separable DE?",
+                opts: ["$v = y^{1-n}$", "$y = vx \\implies dy = v dx + x dv$", "$u = x+y$", "$v = e^{xy}$"],
+                ans: 1,
+                exp: "Setting $y = vx$ gives $dy = v dx + x dv$, converting all terms into functions of $v$ and $x$."
+            },
+            {
+                q: "4. A Differential Equation $M(x,y)dx + N(x,y)dy = 0$ is exact if and only if:",
+                opts: ["$\\frac{\\partial M}{\\partial x} = \\frac{\\partial N}{\\partial y}$", "$\\frac{\\partial M}{\\partial y} = \\frac{\\partial N}{\\partial x}$", "$M(x,y) = N(x,y)$", "$\\int M dx = \\int N dy$"],
+                ans: 1,
+                exp: "By Clairaut's theorem on mixed partial derivatives, exactness requires $\\frac{\\partial M}{\\partial y} = \\frac{\\partial N}{\\partial x}$."
+            },
+            {
+                q: "5. In Newton's Law of Cooling $\\frac{dT}{dt} = -k(T - T_m)$, if ambient temp $T_m = 20^\\circ\\text{C}$ and initial temp $T(0) = 80^\\circ\\text{C}$, the solution is:",
+                opts: ["$T(t) = 20 + 60e^{-kt}$", "$T(t) = 80 - 20e^{-kt}$", "$T(t) = 60 + 20e^{-kt}$", "$T(t) = 20e^{-kt}$"],
+                ans: 0,
+                exp: "$T(t) = T_m + (T_0 - T_m)e^{-kt} = 20 + (80 - 20)e^{-kt} = 20 + 60e^{-kt}$."
+            },
+            {
+                q: "6. A tank contains $100\\text{ L}$ of brine with $10\\text{ kg}$ salt. Pure water flows in at $3\\text{ L/min}$ and drains at $3\\text{ L/min}$. What is the DE for salt content $Q(t)$?",
+                opts: ["$\\frac{dQ}{dt} = -\\frac{3}{100}Q$", "$\\frac{dQ}{dt} = 3 - 3Q$", "$\\frac{dQ}{dt} = 10 - \\frac{3}{100}Q$", "$\\frac{dQ}{dt} = -3Q$"],
+                ans: 0,
+                exp: "$\\text{Rate in} = 0$, $\\text{Rate out} = 3 \\times \\frac{Q}{100} = \\frac{3}{100}Q$, so $\\frac{dQ}{dt} = -\\frac{3}{100}Q$."
+            },
+            {
+                q: "7. The shape of a uniform flexible cable hanging under its own weight (Catenary) is described by:",
+                opts: ["$y = a x^2$", "$y = a e^{x/a}$", "$y = a \\cosh\\left(\\frac{x}{a}\\right)$", "$y = a \\sin\\left(\\frac{x}{a}\\right)$"],
+                ans: 2,
+                exp: "Solving $T_0 y'' = w\\sqrt{1+(y')^2}$ yields the hyperbolic cosine curve $y = a \\cosh(x/a)$ where $a = T_0/w$."
+            },
+            {
+                q: "8. The orthogonal trajectories of the family of parabolas $y = c x^2$ satisfy which differential equation?",
+                opts: ["$\\frac{dy}{dx} = -\\frac{x}{2y}$", "$\\frac{dy}{dx} = \\frac{2y}{x}$", "$\\frac{dy}{dx} = -\\frac{2y}{x}$", "$\\frac{dy}{dx} = \\frac{x}{2y}$"],
+                ans: 0,
+                exp: "Original slope $y' = 2cx = \\frac{2y}{x}$. Orthogonal slope is the negative reciprocal: $y' = -\\frac{x}{2y}$."
+            }
+        ];
+
+        let userAnswers = new Array(quizQuestions.length).fill(null);
+
+        function renderQuiz() {
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = quizQuestions.map((q, qi) => `
+                <div class="glass-card rounded-2xl p-5 border border-slate-800 flex flex-col justify-between">
+                    <div>
+                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 text-sky-400 border border-slate-800 mb-2 inline-block">Question ${qi + 1}</span>
+                        <h4 class="font-bold text-xs sm:text-sm text-slate-100 mb-3">${q.q}</h4>
+                        <div class="space-y-2">
+                            ${q.opts.map((opt, oi) => `
+                                <button onclick="selectQuizAnswer(${qi}, ${oi})" id="q-${qi}-o-${oi}" class="w-full p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-sky-500 text-xs font-mono text-left text-slate-300 transition-all flex items-center justify-between">
+                                    <span>${opt}</span>
+                                    <i id="q-${qi}-icon-${oi}" class="fa-regular fa-circle text-slate-600"></i>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div id="q-exp-${qi}" class="hidden mt-3 p-3 rounded-xl text-xs font-mono"></div>
+                </div>
+            `).join('');
+
+            if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([container]);
+        }
+
+        function selectQuizAnswer(qi, oi) {
+            const q = quizQuestions[qi];
+            userAnswers[qi] = oi;
+
+            // Reset option styles
+            for (let i = 0; i < q.opts.length; i++) {
+                const btn = document.getElementById(`q-${qi}-o-${i}`);
+                const icon = document.getElementById(`q-${qi}-icon-${i}`);
+                btn.className = "w-full p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 hover:border-sky-500 text-xs font-mono text-left text-slate-300 transition-all flex items-center justify-between";
+                icon.className = "fa-regular fa-circle text-slate-600";
+            }
+
+            const chosenBtn = document.getElementById(`q-${qi}-o-${oi}`);
+            const chosenIcon = document.getElementById(`q-${qi}-icon-${oi}`);
+            const expBox = document.getElementById(`q-exp-${qi}`);
+
+            expBox.classList.remove('hidden', 'bg-emerald-950/80', 'bg-rose-950/80', 'text-emerald-300', 'text-rose-300', 'border-emerald-800', 'border-rose-800');
+
+            if (oi === q.ans) {
+                chosenBtn.classList.add('border-emerald-500', 'bg-emerald-950/40');
+                chosenIcon.className = "fa-solid fa-circle-check text-emerald-400";
+                expBox.classList.add('bg-emerald-950/80', 'text-emerald-300', 'border', 'border-emerald-800');
+                expBox.innerHTML = `<strong class="block mb-0.5"><i class="fa-solid fa-check"></i> Correct!</strong> ${q.exp}`;
+            } else {
+                chosenBtn.classList.add('border-rose-500', 'bg-rose-950/40');
+                chosenIcon.className = "fa-solid fa-circle-xmark text-rose-400";
+                expBox.classList.add('bg-rose-950/80', 'text-rose-300', 'border', 'border-rose-800');
+                expBox.innerHTML = `<strong class="block mb-0.5"><i class="fa-solid fa-xmark"></i> Incorrect</strong> ${q.exp}`;
+            }
+
+            updateScore();
+            if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([expBox]);
+        }
+
+        function updateScore() {
+            let correctCount = 0;
+            userAnswers.forEach((ans, idx) => {
+                if (ans === quizQuestions[idx].ans) correctCount++;
+            });
+            document.getElementById('quiz-score').innerText = `${correctCount} / ${quizQuestions.length}`;
+        }
+
+        function resetQuiz() {
+            userAnswers = new Array(quizQuestions.length).fill(null);
+            document.getElementById('quiz-score').innerText = `0 / ${quizQuestions.length}`;
+            renderQuiz();
+        }
+
+        // 7. TELEPROMPTER TIMER LOGIC
+        let timer = null;
+        let elapsed = 0;
+        function toggleTimer() {
+            const btn = document.getElementById('timer-btn');
+            const icon = document.getElementById('timer-icon');
+            if (timer) {
+                clearInterval(timer);
+                timer = null;
+                btn.classList.remove('bg-rose-500');
+                btn.classList.add('bg-amber-500');
+                icon.className = 'fa-solid fa-play';
+            } else {
+                timer = setInterval(() => {
+                    elapsed++;
+                    const m = String(Math.floor(elapsed / 60)).padStart(2, '0');
+                    const s = String(elapsed % 60).padStart(2, '0');
+                    document.getElementById('timer-display').innerText = `${m}:${s}`;
+                    
+                    document.querySelectorAll('.script-line').forEach(line => {
+                        const t = parseInt(line.getAttribute('data-time'));
+                        if (elapsed >= t && elapsed < t + 45) {
+                            line.classList.add('border-amber-500', 'bg-amber-950/30');
+                        } else {
+                            line.classList.remove('border-amber-500', 'bg-amber-950/30');
+                        }
+                    });
+
+                }, 1000);
+                btn.classList.remove('bg-amber-500');
+                btn.classList.add('bg-rose-500');
+                icon.className = 'fa-solid fa-pause';
             }
         }
 
-        function changeStep(delta) {
-            currentStepIndex += delta;
-            if (currentStepIndex < 0) currentStepIndex = 0;
-            if (currentStepIndex >= walkthroughSteps.length) currentStepIndex = walkthroughSteps.length - 1;
-            renderStep(currentStepIndex);
+        function resetTimer() {
+            if (timer) clearInterval(timer);
+            timer = null;
+            elapsed = 0;
+            document.getElementById('timer-display').innerText = "00:00";
+            document.getElementById('timer-btn').classList.remove('bg-rose-500');
+            document.getElementById('timer-btn').classList.add('bg-amber-500');
+            document.getElementById('timer-icon').className = 'fa-solid fa-play';
+            document.querySelectorAll('.script-line').forEach(line => {
+                line.classList.remove('border-amber-500', 'bg-amber-950/30');
+            });
         }
 
-        function goToStep(index) {
-            currentStepIndex = index;
-            renderStep(currentStepIndex);
-        }
-
-        // INITIALIZATION ON PAGE LOAD
+        // INITIALIZATION
         window.addEventListener('DOMContentLoaded', () => {
             switchTab('separable');
             renderStep(0);
-        });
-
-        document.addEventListener('MathJaxReady', () => {
-            switchTab('separable');
-            renderStep(currentStepIndex);
+            updateCalculator();
+            renderQuiz();
         });
     </script>
 </body>
